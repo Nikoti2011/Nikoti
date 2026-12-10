@@ -324,6 +324,76 @@
     .empty-state p { font-size: 14px; color: var(--muted); line-height: 1.7; }
     .empty-state a { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
 
+    /* STATUS INDICATORS */
+    .status {
+      --dot: var(--muted);
+      display: inline-flex; align-items: center; gap: 7px; align-self: flex-start;
+      background: var(--tag-bg); color: var(--fg);
+      font-family: 'DM Mono', monospace; font-size: 10px;
+      padding: 4px 9px; border-radius: 6px; white-space: nowrap;
+    }
+    .status::before {
+      content: ''; width: 7px; height: 7px; border-radius: 50%;
+      background: var(--dot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 18%, transparent);
+    }
+    .status[data-status="development"]  { --dot: #7c3aed; }
+    .status[data-status="released"]     { --dot: #22c55e; }
+    .status[data-status="beta"]         { --dot: #3b82f6; }
+    .status[data-status="hold"]         { --dot: #f97316; }
+    .status[data-status="archived"]     { --dot: #8e8e93; }
+    .status[data-status="experimental"] { --dot: #eab308; }
+    [data-theme="dark"] .status[data-status="development"] { --dot: #a78bfa; }
+    .project-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    /* FEATURED PROJECT */
+    .featured-card {
+      position: relative; overflow: hidden;
+      display: grid; grid-template-columns: 220px 1fr; gap: 40px; align-items: center;
+      background: var(--card);
+      backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+      border: 1px solid var(--border); border-radius: 28px;
+      padding: 48px;
+      transition: transform 0.38s cubic-bezier(0.16,1,0.3,1),
+                  box-shadow 0.38s cubic-bezier(0.16,1,0.3,1),
+                  border-color 0.2s;
+    }
+    .featured-card::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+      background: radial-gradient(circle at 12% 20%, var(--purple-soft) 0%, transparent 55%);
+    }
+    .featured-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 32px 64px rgba(124,58,237,0.14), 0 4px 14px rgba(0,0,0,0.07);
+      border-color: var(--purple);
+    }
+    .featured-logo {
+      position: relative; width: 100%; aspect-ratio: 1; max-width: 220px; border-radius: 28%;
+      background: var(--tag-bg); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .featured-logo svg { width: 62%; height: 62%; }
+    .featured-body { position: relative; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+    .featured-badge {
+      font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--purple); background: var(--purple-soft); padding: 4px 9px; border-radius: 6px;
+    }
+    .featured-name { font-size: clamp(32px, 5vw, 48px); font-weight: 500; letter-spacing: -0.035em; line-height: 1.05; }
+    .featured-tagline { font-size: 17px; color: var(--purple); font-weight: 400; letter-spacing: -0.01em; }
+    .featured-desc { font-size: 15px; color: var(--muted); line-height: 1.65; max-width: 52ch; }
+    .featured-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .featured-btn {
+      display: inline-flex; align-items: center; gap: 8px; margin-top: 6px;
+      background: var(--purple); color: #fff; text-decoration: none;
+      font-size: 14px; font-weight: 500; padding: 12px 22px; border-radius: 980px;
+      transition: transform 0.25s cubic-bezier(0.16,1,0.3,1), box-shadow 0.25s;
+    }
+    [data-theme="dark"] .featured-btn { color: #0a0a0b; }
+    .featured-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(124,58,237,0.3); }
+    @media (max-width: 760px) {
+      .featured-card { grid-template-columns: 1fr; gap: 28px; padding: 32px 24px; border-radius: 24px; }
+      .featured-logo { max-width: 120px; }
+    }
+
     /* SKELETON */
     .skeleton-card { pointer-events: none; }
     .sk-box {
@@ -644,6 +714,7 @@
     <ul class="nav-links" id="navLinks">
       <li><a href="#about">About</a></li>
       <li><a href="#skills">Skills</a></li>
+      <li><a href="#featured">Featured</a></li>
       <li><a href="#projects">Projects</a></li>
       <li><a href="#products">Products</a></li>
       <li><a href="#videos">Videos</a></li>
@@ -764,6 +835,14 @@
       </div>
     </div>
     <p class="skill-note reveal">Stronger on the backend side — frontend is a work in progress. Also building a competition robot with my school this year.</p>
+  </div>
+
+  <!-- FEATURED PROJECT -->
+  <div class="full-divider"></div>
+  <div class="section" id="featured">
+    <p class="section-label reveal">Featured</p>
+    <h2 class="section-title reveal reveal-d1">Featured Project</h2>
+    <div class="featured-card reveal reveal-d2" id="featured-card"></div>
   </div>
 
   <!-- PROJECTS -->
@@ -979,6 +1058,71 @@
     // Repos to skip (forks, profile readme, etc.)
     const SKIP_REPOS = [GITHUB_USER.toLowerCase(), `${GITHUB_USER.toLowerCase()}.github.io`];
 
+
+    // ---- Project statuses (edit here only) ----
+    // Assign by repository name (case-insensitive). Leave a repo out to show no status.
+    // Values: 'development' | 'released' | 'beta' | 'hold' | 'archived' | 'experimental'
+    // Archived GitHub repos are detected automatically unless listed here.
+    const PROJECT_STATUS = {
+      'Prism': 'development',
+      // 'RepoName': 'released',
+    };
+    const STATUS_LABELS = {
+      development: 'In Development',
+      released: 'Released',
+      beta: 'Beta',
+      hold: 'On Hold',
+      archived: 'Archived',
+      experimental: 'Experimental'
+    };
+    function resolveStatus(name, repo) {
+      const key = Object.keys(PROJECT_STATUS).find(k => k.toLowerCase() === String(name).toLowerCase());
+      const manual = key && PROJECT_STATUS[key];
+      if (manual && STATUS_LABELS[manual]) return manual;
+      if (repo && repo.archived) return 'archived';
+      return null; // unspecified
+    }
+    function statusHtml(status) {
+      return status ? `<span class="status" data-status="${status}">${STATUS_LABELS[status]}</span>` : '';
+    }
+
+    // ---- Featured project ----
+    const FEATURED = {
+      name: 'Prism',
+      tagline: 'Bridging Windows and macOS.',
+      desc: 'A compatibility layer designed to run Windows applications on macOS without requiring a full Windows virtual machine.',
+      tags: ['macOS', 'Windows', 'Compatibility Layer'],
+      url: 'https://github.com/Nikoti2011/PrismRefactor'
+    };
+    function renderFeatured() {
+      const el = document.getElementById('featured-card');
+      el.innerHTML = `
+        <div class="featured-logo" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M32 8 L56 50 H8 Z" stroke="var(--purple)" stroke-width="3" fill="var(--purple-soft)"/>
+            <path d="M2 34 L22 36" stroke="var(--fg)" stroke-width="2.5" opacity=".55"/>
+            <path d="M40 38 L62 30" stroke="var(--purple)" stroke-width="2.5"/>
+            <path d="M42 42 L62 40" stroke="var(--purple)" stroke-width="2.5" opacity=".6"/>
+            <path d="M44 46 L62 50" stroke="var(--purple)" stroke-width="2.5" opacity=".35"/>
+          </svg>
+        </div>
+        <div class="featured-body">
+          <span class="featured-badge">Featured</span>
+          <h3 class="featured-name">${escHtml(FEATURED.name)}</h3>
+          <p class="featured-tagline">${escHtml(FEATURED.tagline)}</p>
+          <p class="featured-desc">${escHtml(FEATURED.desc)}</p>
+          <div class="featured-tags">
+            ${statusHtml(resolveStatus(FEATURED.name))}
+            ${FEATURED.tags.map(x => `<span class="project-tag">${escHtml(x)}</span>`).join('')}
+          </div>
+          <a class="featured-btn" href="${FEATURED.url}" target="_blank" rel="noopener">View Repository <span>↗</span></a>
+        </div>`;
+      el.querySelectorAll('a').forEach(a => {
+        a.addEventListener('mouseenter', () => document.body.classList.add('hovering'));
+        a.addEventListener('mouseleave', () => document.body.classList.remove('hovering'));
+      });
+    }
+
     const grid = document.getElementById('projects-grid');
 
     function renderSkeleton(count = 4) {
@@ -1016,7 +1160,10 @@
         </div>
         <div class="project-name">${repo.name}</div>
         <div class="project-desc">${escHtml(desc)}</div>
-        ${tag ? `<span class="project-tag">${escHtml(tag)}</span>` : ''}
+        <div class="project-meta">
+          ${statusHtml(resolveStatus(repo.name, repo))}
+          ${tag ? `<span class="project-tag">${escHtml(tag)}</span>` : ''}
+        </div>
       `;
 
       grid.appendChild(card);
@@ -1109,7 +1256,10 @@
               </div>
               <div class="project-name">${escHtml(item.name)}</div>
               <div class="project-desc">${escHtml(item.desc || '')}</div>
-              ${item.tag ? `<span class="project-tag">${escHtml(item.tag)}</span>` : ''}
+              <div class="project-meta">
+                ${statusHtml(resolveStatus(item.name))}
+                ${item.tag ? `<span class="project-tag">${escHtml(item.tag)}</span>` : ''}
+              </div>
             `;
             grid.appendChild(card);
             revealObserver.observe(card);
@@ -1141,6 +1291,7 @@
     // dark mode handled in <head>
     // Share
 
+    renderFeatured();
     loadProjects();
   </script>
 </body>
