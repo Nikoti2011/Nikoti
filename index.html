@@ -545,6 +545,29 @@
     @keyframes slideUp { to { opacity: 1; transform: translateY(0); } }
     @keyframes fadeIn { to { opacity: 1; } }
 
+    .nav-menu-toggle { display: none; }
+    @media (max-width: 760px) {
+      nav { padding: 0 20px; gap: 12px; }
+      .nav-logo { margin-right: auto; }
+      .nav-menu-toggle {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 36px; height: 36px; flex-shrink: 0;
+        border: 1.5px solid var(--border); border-radius: 50%;
+        background: transparent; color: var(--fg); cursor: pointer;
+      }
+      .nav-links {
+        display: none; position: absolute; top: calc(100% + 8px);
+        left: 12px; right: 12px; padding: 8px;
+        flex-direction: column; gap: 0 !important;
+        background: var(--bg); border: 1px solid var(--border);
+        border-radius: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.12);
+        max-height: calc(100dvh - 72px); overflow-y: auto;
+      }
+      .nav-links.open { display: flex; }
+      .nav-links a { display: block; padding: 12px 14px; font-size: 15px; border-radius: 10px; }
+      .nav-links a:hover, .nav-links a:focus-visible { background: var(--purple-soft); color: var(--purple); }
+      .nav-menu-toggle[aria-expanded="true"] { color: var(--purple); border-color: var(--purple); }
+    }
     @media (max-width: 480px) {
       nav { padding: 0 20px; }
       .nav-links { gap: 16px; }
@@ -618,7 +641,7 @@
   <!-- NAV -->
   <nav id="navbar">
     <a href="#" class="nav-logo">nikoti</a>
-    <ul class="nav-links">
+    <ul class="nav-links" id="navLinks">
       <li><a href="#about">About</a></li>
       <li><a href="#skills">Skills</a></li>
       <li><a href="#projects">Projects</a></li>
@@ -626,6 +649,9 @@
       <li><a href="#videos">Videos</a></li>
       <li><a href="https://github.com/Nikoti2011" target="_blank">GitHub ↗</a></li>
     </ul>
+    <button type="button" class="nav-menu-toggle" id="navMenuToggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="navLinks">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
     <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode">
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
@@ -848,7 +874,7 @@
   <div class="full-divider"></div>
   <div class="footer-wrap">
     <footer>
-      <p>© 2026 Nikoti</p>
+      <p>© <span id="copyrightYear">2026</span> Nikoti</p>
       <div style="position:relative;">
         <button class="share-btn" onclick="sharesite()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -870,6 +896,28 @@
   </div>
 
   <script>
+    document.getElementById('copyrightYear').textContent = new Date().getFullYear();
+
+    const navMenuToggle = document.getElementById('navMenuToggle');
+    const navLinks = document.getElementById('navLinks');
+    function setNavOpen(open) {
+      navLinks.classList.toggle('open', open);
+      navMenuToggle.setAttribute('aria-expanded', String(open));
+      navMenuToggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+    }
+    navMenuToggle.addEventListener('click', () => setNavOpen(!navLinks.classList.contains('open')));
+    navLinks.addEventListener('click', e => { if (e.target.closest('a')) setNavOpen(false); });
+    document.addEventListener('click', e => {
+      if (!document.getElementById('navbar').contains(e.target)) setNavOpen(false);
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && navLinks.classList.contains('open')) {
+        setNavOpen(false);
+        navMenuToggle.focus();
+      }
+    });
+    window.matchMedia('(max-width: 760px)').addEventListener('change', () => setNavOpen(false));
+
     // ---- Smooth lagging cursor ----
     const co = document.getElementById('cursorOuter');
     const ci = document.getElementById('cursorInner');
